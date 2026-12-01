@@ -8,8 +8,4 @@
 :!src/Serilog.Sinks.PersistentFile/*.*
 :!src/Brp.Shared.Validatie/*.*
 :!src/Brp.Shared.DtoMappers/*.*
-:!.docker/scripts/*.*
-:!.docker/db.yml
-:!.docker/db-ci.yml
-:!.docker/Dockerfile
 *
