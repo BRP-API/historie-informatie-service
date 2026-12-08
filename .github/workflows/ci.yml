@@ -41,27 +41,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Genereer build run identifier
         id: build-run-id
-        uses: ./.github/actions/genereer-build-run-identifier
+        uses: BRP-API/brp-shared/.github/actions/genereer-build-run-identifier@6584a7784dffdc26004e4c7ea65d15bf5f7279aa # v1
 
       - name: Zet versie met build run in app csproj
-        uses: ./.github/actions/zet-versie-met-build-run-in-csproj
+        uses: BRP-API/brp-shared-dotnet/.github/actions/zet-versie-met-build-run-in-csproj@eb3373a33756bc111a304ce6df3b35f36d3a4ab4 # v1
         id: app-version
         with:
           path-csproj-file: ${{ env.APP_CSPROJ_FILE_PATH }}
           build-run: ${{ steps.build-run-id.outputs.build-run }}
       - name: Zet versie met build run in mock csproj
-        uses: ./.github/actions/zet-versie-met-build-run-in-csproj
+        uses: BRP-API/brp-shared-dotnet/.github/actions/zet-versie-met-build-run-in-csproj@eb3373a33756bc111a304ce6df3b35f36d3a4ab4 # v1
         id: mock-version
         with:
           path-csproj-file: ${{ env.MOCK_CSPROJ_FILE_PATH }}
           build-run: ${{ steps.build-run-id.outputs.build-run }}
 
       - name: Bepaal de gewijzigde applicatie(s) met dorny/paths-filter@v4
-        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d #v4
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: changed-project
         with:
           filters: |
@@ -73,19 +73,19 @@ jobs:
               - '${{ env.INFRA_PROJECT_PATH }}/**'
 
       - name: Valideer .NET solution
-        uses: ./.github/actions/valideer-dotnet-solution
+        uses: BRP-API/brp-shared-dotnet/.github/actions/valideer-dotnet-solution@eb3373a33756bc111a304ce6df3b35f36d3a4ab4 # v1
         with:
           path-solution-file: ${{ env.DOTNET_SOLUTION_FILE_PATH }} 
 
       - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Install dependencies
         run: npm ci
 
       - name: Zet run permissions op script folder
-        uses: ./.github/actions/zet-run-bash-scripts-permission
+        uses: BRP-API/brp-shared/.github/actions/zet-run-bash-scripts-permission@6584a7784dffdc26004e4c7ea65d15bf5f7279aa # v1
         with:
           path-bash-file-or-folder: ./scripts/*
 
@@ -96,7 +96,7 @@ jobs:
       # Inloggen vóór het starten: brp-testdata-db is een private image.
       - name: Login to GitHub Container Registry
         if: always()
-        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f #v4.6.0
+        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -107,7 +107,7 @@ jobs:
           ./scripts/containers-start.sh
 
       - name: Valideer functionele specs
-        uses: ./.github/actions/valideer-functionele-specs
+        uses: BRP-API/brp-shared/.github/actions/valideer-functionele-specs@6584a7784dffdc26004e4c7ea65d15bf5f7279aa # v1
 
       - name: Stop containers
         if: always()
@@ -115,14 +115,14 @@ jobs:
           ./scripts/containers-stop.sh
 
       - name: Configureer container image builder voor multi-platform
-        uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e #v4.3.0
+        uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4.3.0
         with:
           platforms: linux/amd64,linux/arm64
           driver: docker-container
       - name: Build & push app container images naar registry
         id: build-and-push-app-container
         if: always() && (steps.changed-project.outputs.app == 'true' || inputs.publishType == 'app' || github.ref == 'refs/heads/main')
-        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a #v7.3.0
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
         with:
           file: ${{ env.APP_PROJECT_PATH }}/Dockerfile
           context: src
@@ -136,7 +136,7 @@ jobs:
 
       - name: Scan ${{ env.APP_CONTAINER_IMAGE }} container image for CVEs
         if: steps.build-and-push-app-container.outcome == 'success'
-        uses: ./.github/actions/scan-container-image-for-cves
+        uses: BRP-API/brp-shared/.github/actions/scan-container-image-for-cves@6584a7784dffdc26004e4c7ea65d15bf5f7279aa # v1
         with:
           image: ${{ env.APP_CONTAINER_IMAGE }}:${{ steps.app-version.outputs.version }}-${{ steps.build-run-id.outputs.build-run }}
           artifact-name: historie-informatie-service-${{ steps.app-version.outputs.version }}-cve-scan-report
@@ -144,7 +144,7 @@ jobs:
       - name: Build & push mock container images naar registry
         id: build-and-push-mock-container
         if: always() && (steps.changed-project.outputs.mock == 'true' || inputs.publishType == 'mock' || github.ref == 'refs/heads/main')
-        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a #v7.3.0
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
         with:
           file: ${{ env.MOCK_PROJECT_PATH }}/Dockerfile
           context: src
@@ -158,7 +158,7 @@ jobs:
 
       - name: Scan ${{ env.MOCK_CONTAINER_IMAGE }} container image for CVEs
         if: steps.build-and-push-mock-container.outcome == 'success'
-        uses: ./.github/actions/scan-container-image-for-cves
+        uses: BRP-API/brp-shared/.github/actions/scan-container-image-for-cves@6584a7784dffdc26004e4c7ea65d15bf5f7279aa # v1
         with:
           image: ${{ env.MOCK_CONTAINER_IMAGE }}:${{ steps.mock-version.outputs.version }}-${{ steps.build-run-id.outputs.build-run }}
           artifact-name: historie-service-mock-${{ steps.mock-version.outputs.version }}-cve-scan-report
